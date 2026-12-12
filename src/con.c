@@ -9,11 +9,7 @@
  *        …).
  *
  */
-#include <unistd.h>
 #include "all.h"
-#include "data.h"
-#include "glibconfig.h"
-#include "queue.h"
 #include "yajl_utils.h"
 
 static void con_on_remove_child(Con *con);
