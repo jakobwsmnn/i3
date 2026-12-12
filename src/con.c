@@ -9,7 +9,11 @@
  *        …).
  *
  */
+#include <unistd.h>
 #include "all.h"
+#include "data.h"
+#include "glibconfig.h"
+#include "queue.h"
 #include "yajl_utils.h"
 
 static void con_on_remove_child(Con *con);
@@ -2024,6 +2028,23 @@ void con_set_layout(Con *con, layout_t layout) {
             DLOG("Setting layout to %d\n", layout);
             con->layout = layout;
         } else if (layout == L_STACKED || layout == L_TABBED || layout == L_SPLITV || layout == L_SPLITH) {
+            /*
+             * If the workspace already consists of exactly one container,
+             * perform the layout change on that container instead of creating
+             * a new one and wrapping the children in it.
+             */
+            Con *first = TAILQ_FIRST(&(con->nodes_head));
+            if (first != NULL && TAILQ_NEXT(first, nodes) == NULL && first->type == CT_CON && first->window == NULL) {
+                DLOG("Reusing the existing split container\n");
+                if (first->layout == L_SPLITH || first->layout == L_SPLITV) {
+                    first->last_split_layout = first->layout;
+                }
+                first->layout = layout;
+                con->layout = layout;
+                con_force_split_parents_redraw(con);
+                return;
+            }
+
             DLOG("Creating new split container\n");
             /* 1: create a new split container */
             Con *new = con_new(NULL, NULL);
